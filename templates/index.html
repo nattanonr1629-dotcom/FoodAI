@@ -1,128 +1,202 @@
+
 <!DOCTYPE html>
 <html lang="th">
 
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#fffaf3">
+    <meta name="description" content="Food Recipe AI ระบบวิเคราะห์อาหารและแนะนำสูตรอาหารด้วย AI">
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <title>Food Recipe AI | Smart Food Assistant</title>
 
-    <title>Food Recipe AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
 
     <div class="container">
 
-        <!-- =========================
-             Header
-        ========================== -->
-
         <header>
-
-            <h1>🍳 Food Recipe AI</h1>
-
+            <div class="brand-icon">🍳</div>
+            <h1>Food Recipe AI</h1>
             <p>
+                Smart Food Assistant
+                <br>
                 🤖 ระบบวิเคราะห์อาหารและแนะนำสูตรอาหารด้วย AI
             </p>
-
+            <div class="header-badge">✨ AI FOOD ANALYSIS SYSTEM</div>
         </header>
 
-
-        <!-- =========================
-             Information
-        ========================== -->
-
-        <div class="info-box">
-
-            📷 อัปโหลดรูปอาหาร แล้วให้ AI วิเคราะห์
-            ชื่อเมนู วัตถุดิบ วิธีทำ โภชนาการ
-            และเมนูใกล้เคียง
-
-        </div>
-
-
-        <!-- =========================
-             Upload
-        ========================== -->
+        <section class="info-box">
+            <h3>👋 ยินดีต้อนรับสู่ Food Recipe AI</h3>
+            <p>
+                หมดปัญหาคิดเมนูอาหารไม่ออก!
+                เพียงอัปโหลดรูปภาพอาหาร AI จะช่วยตรวจสอบ
+                ลักษณะอาหารและวัตถุดิบที่มองเห็น
+                พร้อมให้คุณยืนยันชื่อเมนูก่อนนำไปใช้ต่อ
+            </p>
+        </section>
 
         <section class="upload-section">
 
-            <h2>📷 เลือกรูปอาหาร</h2>
+            <div class="section-heading">
+                <span class="section-icon">📷</span>
+                <div>
+                    <h2>อัปโหลดรูปภาพอาหาร</h2>
+                    <p>เลือกรูปภาพอาหารที่ต้องการให้ AI วิเคราะห์</p>
+                </div>
+            </div>
+
+            <label for="imageInput" class="upload-area">
+                <div class="upload-icon">📤</div>
+                <h3>เลือกรูปภาพอาหารของคุณ</h3>
+                <p>คลิกเพื่อเลือกรูปภาพจากอุปกรณ์</p>
+                <span>รองรับ JPG, JPEG และ PNG</span>
+            </label>
 
             <input
                 type="file"
                 id="imageInput"
-                accept=".jpg,.jpeg,.png"
+                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
             >
 
             <button id="analyzeButton">
-
-                🤖 วิเคราะห์อาหาร
-
+                🤖 วิเคราะห์อาหารด้วย AI
             </button>
 
         </section>
 
-
-        <!-- =========================
-             Main Content
-        ========================== -->
-
         <div class="content">
 
-            <!-- รูปอาหาร -->
+            <section class="card">
 
-            <div class="card">
-
-                <h2>📸 รูปอาหาร</h2>
-
-                <div id="imagePreview"
-                     class="image-preview">
-
-                    <p>
-                        ยังไม่ได้เลือกรูปอาหาร
-                    </p>
-
+                <div class="card-heading">
+                    <div class="card-icon">🖼️</div>
+                    <div>
+                        <h2>รูปภาพอาหาร</h2>
+                        <p>Food Image Preview</p>
+                    </div>
                 </div>
 
-            </div>
-
-
-            <!-- ผลลัพธ์ -->
-
-            <div class="card">
-
-                <h2>🤖 Food Recipe AI</h2>
-
-                <div id="loading"
-                     class="loading hidden">
-
-                    🤖 AI กำลังวิเคราะห์รูปอาหาร...
-
+                <div id="imagePreview" class="image-preview">
+                    <div class="empty-state">
+                        <div class="empty-icon">🍽️</div>
+                        <p>ยังไม่ได้เลือกรูปอาหาร</p>
+                        <span>รูปภาพที่เลือกจะแสดงตรงนี้</span>
+                    </div>
                 </div>
 
-                <div id="result"
-                     class="result">
+            </section>
 
-                    <p>
-                        ผลการวิเคราะห์จะแสดงที่นี่
-                    </p>
+            <section class="card">
 
+                <div class="card-heading">
+                    <div class="card-icon">🤖</div>
+                    <div>
+                        <h2>ผลการวิเคราะห์ AI</h2>
+                        <p>AI Analysis Results</p>
+                    </div>
                 </div>
 
-            </div>
+                <div id="loading" class="loading hidden">
+                    <div class="loading-icon">🤖</div>
+                    <h3>AI กำลังวิเคราะห์อาหาร</h3>
+                    <p>กรุณารอสักครู่...</p>
+                </div>
+
+                <div id="result" class="result">
+                    <div class="empty-state">
+                        <div class="empty-icon">✨</div>
+                        <p>ผลการวิเคราะห์จะแสดงที่นี่</p>
+                        <span>รอรับข้อมูลจาก Food Recipe AI</span>
+                    </div>
+                </div>
+
+            </section>
 
         </div>
 
-    </div>
+        <!-- ประวัติการค้นหาสูตรอาหาร -->
+        <section class="history-section">
 
+            <div class="history-heading">
+                <div>
+                    <h2>🕘 ประวัติการค้นหาสูตรอาหาร</h2>
+                    <p>รายการสูตรอาหารที่เคยค้นหาไว้</p>
+                </div>
+
+                <button
+                    type="button"
+                    id="clearHistoryButton"
+                    class="clear-history-button"
+                >
+                    🗑️ ล้างประวัติทั้งหมด
+                </button>
+            </div>
+
+            <p id="historyStatus" class="history-status" aria-live="polite"></p>
+
+            <div id="historyList" class="history-list">
+                <div class="history-empty">
+                    <span>📖</span>
+                    <p>ยังไม่มีประวัติการค้นหา</p>
+                    <small>เมื่อค้นหาสูตรอาหารสำเร็จ ประวัติจะแสดงที่นี่</small>
+                </div>
+            </div>
+
+            <div id="historyRecipeViewer"></div>
+
+        </section>
+
+        <section class="features-section">
+
+            <h2>✨ ความสามารถของ Food Recipe AI</h2>
+            <p>ผู้ช่วยอัจฉริยะสำหรับการค้นหาเมนูอาหาร</p>
+
+            <div class="features-grid">
+
+                <div class="feature-item">
+                    <div>📷</div>
+                    <h3>AI Vision</h3>
+                    <p>วิเคราะห์รูปภาพอาหาร</p>
+                </div>
+
+                <div class="feature-item">
+                    <div>🥗</div>
+                    <h3>Food Analysis</h3>
+                    <p>ตรวจสอบวัตถุดิบที่มองเห็น</p>
+                </div>
+
+                <div class="feature-item">
+                    <div>📖</div>
+                    <h3>Recipe Guide</h3>
+                    <p>เตรียมข้อมูลสำหรับแนะนำสูตร</p>
+                </div>
+
+                <div class="feature-item">
+                    <div>💚</div>
+                    <h3>Nutrition</h3>
+                    <p>ไม่แต่งข้อมูลโภชนาการขึ้นเอง</p>
+                </div>
+
+            </div>
+
+        </section>
+
+        <footer>
+            <h3>🍳 Food Recipe AI</h3>
+            <p>Smart Food Assistant Powered by AI</p>
+            <span>© 2026 Food Recipe AI Project</span>
+        </footer>
+
+    </div>
 
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 
 </body>
-
 </html>

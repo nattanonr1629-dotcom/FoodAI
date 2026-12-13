@@ -1,1 +1,21 @@
+
+# Environment secrets
 .env
+.env.*
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Backup files
+app_backup*.py
+script_backup*.js
+
+# Test files
+test_*.py
+/test_food.jpg
+/รูปกระเพราหมูสับ.jpg
+
+# Local development
+.DS_Store
+Thumbs.db
