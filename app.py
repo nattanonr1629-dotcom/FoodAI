@@ -1,4 +1,5 @@
 
+import os
 from flask import Flask, render_template, request, jsonify
 import requests
 import base64
@@ -12,15 +13,14 @@ app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 OLLAMA_URL = "http://localhost:11434/api/generate"
 MODEL_NAME = "moondream:latest"
 
+# เปิด AI Vision ตามค่าเริ่มต้น
+# บน Render ให้ตั้ง ENABLE_OLLAMA=false
+ENABLE_OLLAMA = os.environ.get(
+    "ENABLE_OLLAMA", "true"
+).lower() == "true"
 
-# ==================================
-# ฐานข้อมูลสูตรอาหาร
-# ค่าพลังงานและสารอาหารเป็นค่าประมาณ
-# ต่อ 1 จาน
-# ==================================
 
 RECIPES = {
-
     "ข้าวกะเพราหมูสับไข่ดาว": {
         "aliases": [
             "ข้าวกระเพราหมูสับไข่ดาว",
@@ -165,10 +165,6 @@ RECIPES = {
 }
 
 
-# ==================================
-# แปลงค่าทางโภชนาการเป็นภาษาอังกฤษ
-# ==================================
-
 def nutrition_to_english(value):
     return (
         value
@@ -176,10 +172,6 @@ def nutrition_to_english(value):
         .replace("กรัม", "g")
     )
 
-
-# ==================================
-# แปลภาษาอังกฤษเป็นภาษาไทย
-# ==================================
 
 def translate_to_thai(text):
     try:
@@ -208,15 +200,10 @@ def translate_to_thai(text):
         return "ไม่สามารถเชื่อมต่อบริการแปลภาษาได้"
 
 
-# ==================================
-# ค้นหาสูตรอาหาร
-# ==================================
-
 def find_recipe(dish_name):
     search_name = dish_name.strip().lower()
 
     for name, recipe in RECIPES.items():
-
         if search_name == name.lower():
             return name, recipe
 
@@ -227,12 +214,7 @@ def find_recipe(dish_name):
     return None, None
 
 
-# ==================================
-# ตรวจสอบความสอดคล้องระหว่างภาพกับเมนู
-# ==================================
-
 def check_recipe_match(recipe_name, analysis_text):
-
     if not analysis_text:
         return ""
 
@@ -257,17 +239,8 @@ def check_recipe_match(recipe_name, analysis_text):
         recipe_name, []
     )
 
-    if not required_groups:
-        return ""
-
     for group in required_groups:
-
-        found = any(
-            keyword in text
-            for keyword in group
-        )
-
-        if not found:
+        if not any(keyword in text for keyword in group):
             return (
                 "ข้อควรตรวจสอบ: ภาพที่ AI วิเคราะห์ยังไม่พบข้อมูลยืนยัน "
                 "วัตถุดิบหลักบางอย่างของเมนูที่เลือก "
@@ -278,21 +251,24 @@ def check_recipe_match(recipe_name, analysis_text):
     return ""
 
 
-# ==================================
-# หน้าเว็บไซต์
-# ==================================
-
 @app.route("/")
 def index():
     return render_template("index.html")
 
 
-# ==================================
-# วิเคราะห์ภาพอาหารด้วย AI Vision
-# ==================================
-
 @app.route("/analyze", methods=["POST"])
 def analyze():
+
+    # ปิดการวิเคราะห์ภาพบน Render เมื่อไม่มี Ollama
+    if not ENABLE_OLLAMA:
+        return jsonify({
+            "success": False,
+            "error": (
+                "การวิเคราะห์ภาพด้วย AI ยังไม่พร้อมใช้งาน "
+                "บนเว็บไซต์นี้ชั่วคราว "
+                "กรุณาพิมพ์ชื่อเมนูเพื่อค้นหาสูตรอาหาร"
+            )
+        }), 503
 
     if "image" not in request.files:
         return jsonify({
@@ -325,7 +301,6 @@ def analyze():
 
         try:
             with Image.open(io.BytesIO(image_bytes)) as img:
-
                 img = ImageOps.exif_transpose(img)
                 img.thumbnail(
                     (384, 384),
@@ -334,11 +309,7 @@ def analyze():
                 img = img.convert("RGB")
 
                 output = io.BytesIO()
-                img.save(
-                    output,
-                    format="JPEG",
-                    quality=65
-                )
+                img.save(output, format="JPEG", quality=65)
 
                 image_base64 = base64.b64encode(
                     output.getvalue()
@@ -419,10 +390,6 @@ Write a short description in English only.
         }), 500
 
 
-# ==================================
-# ดึงสูตรอาหารจากฐานข้อมูล
-# ==================================
-
 @app.route("/recipe", methods=["POST"])
 def generate_recipe():
 
@@ -467,99 +434,66 @@ def generate_recipe():
             )
         }), 404
 
-    # ตรวจสอบความสอดคล้องระหว่างภาพกับเมนู
     warning = check_recipe_match(
         recipe_name,
         analysis_text
     )
 
-    # ==================================
-    # สร้างเนื้อหาภาษาไทย
-    # ==================================
-
-    thai_text = []
-
-    thai_text.append("วัตถุดิบ (สำหรับ 1 จาน)")
+    thai_text = [
+        "วัตถุดิบ (สำหรับ 1 จาน)"
+    ]
 
     for item in recipe["ingredients"]:
         thai_text.append("- " + item)
 
-    thai_text.append("")
-    thai_text.append("วิธีทำ")
+    thai_text.extend(["", "วิธีทำ"])
 
     for index, step in enumerate(recipe["steps"], 1):
-        thai_text.append(
-            str(index) + ". " + step
-        )
+        thai_text.append(str(index) + ". " + step)
 
-    thai_text.append("")
-    thai_text.append("คุณค่าทางโภชนาการโดยประมาณต่อ 1 จาน")
-    thai_text.append(
-        "พลังงาน: " + recipe["nutrition"]["calories"]
-    )
-    thai_text.append(
-        "โปรตีน: " + recipe["nutrition"]["protein"]
-    )
-    thai_text.append(
-        "คาร์โบไฮเดรต: " + recipe["nutrition"]["carbs"]
-    )
-    thai_text.append(
-        "ไขมัน: " + recipe["nutrition"]["fat"]
-    )
-
-    thai_text.append("")
-    thai_text.append(
+    thai_text.extend([
+        "",
+        "คุณค่าทางโภชนาการโดยประมาณต่อ 1 จาน",
+        "พลังงาน: " + recipe["nutrition"]["calories"],
+        "โปรตีน: " + recipe["nutrition"]["protein"],
+        "คาร์โบไฮเดรต: " + recipe["nutrition"]["carbs"],
+        "ไขมัน: " + recipe["nutrition"]["fat"],
+        "",
         "หมายเหตุ: คุณค่าทางโภชนาการเป็นค่าประมาณ "
         "อาจเปลี่ยนแปลงตามปริมาณวัตถุดิบและวิธีปรุง"
-    )
+    ])
 
-    # ==================================
-    # สร้างเนื้อหาภาษาอังกฤษ
-    # ==================================
-
-    english_text = []
-
-    english_text.append("INGREDIENTS (1 serving)")
+    english_text = [
+        "INGREDIENTS (1 serving)"
+    ]
 
     for item in recipe["english"]:
         english_text.append("- " + item)
 
-    english_text.append("")
-    english_text.append("COOKING STEPS")
+    english_text.extend(["", "COOKING STEPS"])
 
     for index, step in enumerate(recipe["english_steps"], 1):
-        english_text.append(
-            str(index) + ". " + step
-        )
+        english_text.append(str(index) + ". " + step)
 
-    english_text.append("")
-    english_text.append("ESTIMATED NUTRITION PER SERVING")
-
-    english_text.append(
-        "Calories: " +
-        nutrition_to_english(recipe["nutrition"]["calories"])
-    )
-
-    english_text.append(
-        "Protein: " +
-        nutrition_to_english(recipe["nutrition"]["protein"])
-    )
-
-    english_text.append(
-        "Carbohydrates: " +
-        nutrition_to_english(recipe["nutrition"]["carbs"])
-    )
-
-    english_text.append(
-        "Fat: " +
-        nutrition_to_english(recipe["nutrition"]["fat"])
-    )
-
-    english_text.append("")
-    english_text.append(
+    english_text.extend([
+        "",
+        "ESTIMATED NUTRITION PER SERVING",
+        "Calories: " + nutrition_to_english(
+            recipe["nutrition"]["calories"]
+        ),
+        "Protein: " + nutrition_to_english(
+            recipe["nutrition"]["protein"]
+        ),
+        "Carbohydrates: " + nutrition_to_english(
+            recipe["nutrition"]["carbs"]
+        ),
+        "Fat: " + nutrition_to_english(
+            recipe["nutrition"]["fat"]
+        ),
+        "",
         "Nutrition values are estimates and may vary "
         "depending on ingredients and cooking methods."
-    )
+    ])
 
     return jsonify({
         "success": True,
@@ -570,28 +504,18 @@ def generate_recipe():
     })
 
 
-# ==================================
-# ตรวจสอบไฟล์ใหญ่เกินกำหนด
-# ==================================
-
 @app.errorhandler(413)
 def file_too_large(error):
-
     return jsonify({
         "success": False,
         "error": "ไฟล์มีขนาดใหญ่เกิน 10 MB"
     }), 413
 
 
-# ==================================
-# เริ่มต้น Flask
-# ==================================
-
 if __name__ == "__main__":
-
     app.run(
         host="0.0.0.0",
-        port=5000,
+        port=int(os.environ.get("PORT", 5000)),
         debug=False,
         use_reloader=False,
         threaded=False

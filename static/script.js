@@ -17,6 +17,10 @@ const historyStatus = document.getElementById("historyStatus");
 const clearHistoryButton = document.getElementById("clearHistoryButton");
 const historyRecipeViewer = document.getElementById("historyRecipeViewer");
 
+// ช่องค้นหาสูตรอาหารโดยไม่ต้องวิเคราะห์ภาพ
+const manualRecipeButton = document.getElementById("manualRecipeButton");
+const manualDishNameInput = document.getElementById("manualDishNameInput");
+
 // ตั้งค่าประวัติ
 const HISTORY_KEY = "foodRecipeAI_history_v1";
 const MAX_HISTORY = 20;
@@ -419,7 +423,9 @@ async function analyzeFood() {
                 document.getElementById("dishNameInput");
 
             if (confirmButton) {
-                confirmButton.addEventListener("click", createRecipe);
+                confirmButton.addEventListener("click", function () {
+                    createRecipe();
+                });
             }
 
             if (dishNameInput) {
@@ -450,12 +456,16 @@ if (analyzeButton) {
 // ค้นหาสูตรอาหาร
 // ==================================
 
-async function createRecipe() {
+async function createRecipe(
+    inputId = "dishNameInput",
+    buttonId = "confirmDishButton",
+    resultId = "recipeResult"
+) {
     if (isSearchingRecipe) return;
 
-    const dishNameInput = document.getElementById("dishNameInput");
-    const confirmButton = document.getElementById("confirmDishButton");
-    const recipeResult = document.getElementById("recipeResult");
+    const dishNameInput = document.getElementById(inputId);
+    const confirmButton = document.getElementById(buttonId);
+    const recipeResult = document.getElementById(resultId);
 
     if (!dishNameInput || !recipeResult) return;
 
@@ -469,7 +479,9 @@ async function createRecipe() {
 
     isSearchingRecipe = true;
 
-    if (confirmButton) confirmButton.disabled = true;
+    if (confirmButton) {
+        confirmButton.disabled = true;
+    }
 
     recipeResult.innerHTML = "<p>⏳ กำลังค้นหาสูตรอาหาร...</p>";
 
@@ -487,7 +499,6 @@ async function createRecipe() {
 
         const data = await response.json();
 
-        // ตรวจสอบข้อมูลที่ได้รับจาก Backend
         console.log("RECIPE WARNING:", data.warning);
         console.log("RECIPE RESPONSE:", data);
 
@@ -495,7 +506,6 @@ async function createRecipe() {
             throw new Error(data.error || "ไม่พบสูตรอาหาร");
         }
 
-        // แสดงคำเตือนเมื่อ Backend ส่งข้อความมา
         const warningText = String(data.warning || "").trim();
 
         const warningHTML = warningText
@@ -544,8 +554,36 @@ async function createRecipe() {
     } finally {
         isSearchingRecipe = false;
 
-        if (confirmButton) confirmButton.disabled = false;
+        if (confirmButton) {
+            confirmButton.disabled = false;
+        }
     }
+}
+
+// ==================================
+// ค้นหาสูตรอาหารโดยไม่ต้องวิเคราะห์ภาพ
+// ==================================
+
+if (manualRecipeButton) {
+    manualRecipeButton.addEventListener("click", function () {
+        createRecipe(
+            "manualDishNameInput",
+            "manualRecipeButton",
+            "manualRecipeResult"
+        );
+    });
+}
+
+if (manualDishNameInput) {
+    manualDishNameInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+            createRecipe(
+                "manualDishNameInput",
+                "manualRecipeButton",
+                "manualRecipeResult"
+            );
+        }
+    });
 }
 
 // ==================================
